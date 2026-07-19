@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+motor
+python-jose[cryptography]
+passlib[bcrypt]
+pydantic
+python-multipart
+rapidfuzz
+groq
+langchain-groq
+langgraph
+edge-tts
+python-dotenv
+pytest

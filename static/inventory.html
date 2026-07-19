@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Barometers | Inventory</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f1e8;
+        --panel: rgba(255, 252, 247, 0.96);
+        --text: #18212f;
+        --muted: #667085;
+        --line: rgba(24, 33, 47, 0.12);
+        --accent: #0f766e;
+        --accent-2: #b45309;
+        --danger: #b42318;
+        --shadow: 0 24px 80px rgba(24, 33, 47, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+
+      body {
+        min-height: 100vh;
+        overflow-x: hidden;
+        padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+        background:
+          radial-gradient(circle at top left, rgba(15, 118, 110, 0.14), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(180, 83, 9, 0.12), transparent 26%),
+          var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .shell {
+        width: min(1080px, 100%);
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.7rem, 5vw, 2.4rem);
+      }
+
+      p { margin: 0.35rem 0 0; color: var(--muted); }
+
+      .actions {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .button,
+      .ghost {
+        min-height: 44px;
+        padding: 0.8rem 1rem;
+        border-radius: 14px;
+        border: 0;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .button { background: linear-gradient(135deg, var(--accent), #115e59); color: #fff; }
+      .ghost { background: #fff; color: var(--text); border: 1px solid var(--line); }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .status { color: var(--muted); font-size: 0.95rem; }
+
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.9rem;
+      }
+
+      .card {
+        flex: 1 1 260px;
+        min-width: 0;
+        padding: 1rem;
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .card h2 { margin: 0 0 0.85rem; font-size: 1.05rem; }
+
+      .fields {
+        display: grid;
+        gap: 0.7rem;
+      }
+
+      label { display: grid; gap: 0.35rem; font-size: 0.9rem; font-weight: 650; }
+
+      input {
+        width: 100%;
+        min-height: 44px;
+        padding: 0.85rem 0.95rem;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        outline: none;
+        font-size: 1rem;
+      }
+
+      input:focus {
+        border-color: rgba(15, 118, 110, 0.45);
+        box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+      }
+
+      .list {
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 1rem;
+      }
+
+      .item {
+        padding: 0.95rem 1rem;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.88);
+      }
+
+      .item strong { display: block; font-size: 1.02rem; }
+      .aliases { color: var(--muted); font-size: 0.92rem; margin-top: 0.3rem; }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(24, 33, 47, 0.46);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+      }
+
+      .modal-backdrop.open { display: flex; }
+
+      .modal {
+        width: min(520px, 100%);
+        max-height: min(86vh, 720px);
+        overflow: auto;
+        padding: 1rem;
+        border-radius: 22px;
+        background: #fff;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+      }
+
+      .modal header {
+        margin-bottom: 0.75rem;
+        align-items: center;
+      }
+
+      .error {
+        display: none;
+        padding: 0.85rem 1rem;
+        border-radius: 16px;
+        margin-bottom: 1rem;
+        background: rgba(180, 35, 24, 0.12);
+        color: var(--danger);
+        border: 1px solid rgba(180, 35, 24, 0.2);
+      }
+
+      .error.show { display: block; }
+
+      @media (max-width: 639px) {
+        .grid { flex-direction: column; }
+        .card { flex-basis: 100%; width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div>
+          <h1>Inventory</h1>
+          <p>Manage the outlet catalog used by the count workspace.</p>
+        </div>
+        <div class="actions">
+          <button class="ghost" id="refresh-btn" type="button">Refresh</button>
+          <button class="button" id="add-btn" type="button">Add Item</button>
+        </div>
+      </header>
+
+      <div class="error" id="error-banner" role="alert"></div>
+      <div class="status" id="status"></div>
+
+      <section class="list" id="inventory-list" aria-live="polite"></section>
+    </main>
+
+    <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <header>
+          <div>
+            <h2 id="modal-title" style="margin: 0">Add Item</h2>
+            <p id="modal-subtitle">Create or update the outlet catalog.</p>
+          </div>
+          <button class="ghost" id="close-modal" type="button">Close</button>
+        </header>
+        <form id="item-form" class="fields">
+          <input type="hidden" id="item-id" />
+          <label>Name <input id="item-name" required /></label>
+          <label>Unit <input id="item-unit" required /></label>
+          <label>Aliases <input id="item-aliases" placeholder="comma, separated, aliases" /></label>
+          <button class="button" type="submit" id="save-item">Save</button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      const state = { items: [] };
+      const token = sessionStorage.getItem('barometers_token');
+
+      const listNode = document.getElementById('inventory-list');
+      const errorBanner = document.getElementById('error-banner');
+      const statusNode = document.getElementById('status');
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      const modalTitle = document.getElementById('modal-title');
+      const itemForm = document.getElementById('item-form');
+
+      function authHeaders(extra = {}) {
+        if (!token) return extra;
+        return { ...extra, Authorization: `Bearer ${token}` };
+      }
+
+      function showError(message) {
+        errorBanner.textContent = message;
+        errorBanner.classList.add('show');
+      }
+
+      function clearError() {
+        errorBanner.textContent = '';
+        errorBanner.classList.remove('show');
+      }
+
+      async function requestJson(url, options = {}) {
+        const response = await fetch(url, { ...options, headers: authHeaders(options.headers || {}) });
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : null;
+        if (!response.ok) {
+          const detail = data && data.detail ? data.detail : `Request failed (${response.status})`;
+          throw new Error(detail);
+        }
+        return data;
+      }
+
+      function openModal(item = null) {
+        document.getElementById('item-id').value = item ? item.id : '';
+        document.getElementById('item-name').value = item ? item.name : '';
+        document.getElementById('item-unit').value = item ? item.unit : '';
+        document.getElementById('item-aliases').value = item ? (item.aliases || []).join(', ') : '';
+        modalTitle.textContent = item ? 'Edit Item' : 'Add Item';
+        modalBackdrop.classList.add('open');
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.remove('open');
+      }
+
+      function render() {
+        if (!state.items.length) {
+          listNode.innerHTML = '<div class="item">No inventory items yet.</div>';
+          return;
+        }
+
+        listNode.innerHTML = state.items.map((item) => `
+          <article class="item">
+            <strong>${escapeHtml(item.name)}</strong>
+            <div>Unit: ${escapeHtml(item.unit)}</div>
+            <div class="aliases">Aliases: ${escapeHtml((item.aliases || []).join(', ') || '—')}</div>
+            <div class="actions" style="justify-content:flex-start; margin-top:0.85rem;">
+              <button class="ghost" type="button" data-edit="${item.id}">Edit</button>
+              <button class="ghost" type="button" data-delete="${item.id}" style="color:${'var(--danger)'}">Delete</button>
+            </div>
+          </article>
+        `).join('');
+
+        listNode.querySelectorAll('[data-edit]').forEach((button) => {
+          button.addEventListener('click', () => {
+            const item = state.items.find((entry) => entry.id === button.dataset.edit);
+            if (item) openModal(item);
+          });
+        });
+
+        listNode.querySelectorAll('[data-delete]').forEach((button) => {
+          button.addEventListener('click', async () => {
+            const itemId = button.dataset.delete;
+            if (!window.confirm('Delete this item?')) return;
+            clearError();
+            try {
+              await requestJson(`/api/inventory/${itemId}`, { method: 'DELETE' });
+              await loadItems();
+            } catch (error) {
+              showError(error.message);
+            }
+          });
+        });
+      }
+
+      async function loadItems() {
+        clearError();
+        try {
+          statusNode.textContent = 'Loading items...';
+          const items = await requestJson('/api/inventory/');
+          state.items = items || [];
+          statusNode.textContent = `${state.items.length} item${state.items.length === 1 ? '' : 's'} loaded`;
+          render();
+        } catch (error) {
+          statusNode.textContent = '';
+          showError(error.message);
+          if (/unauthorized/i.test(error.message)) window.location.assign('/static/login.html');
+        }
+      }
+
+      itemForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearError();
+        const id = document.getElementById('item-id').value.trim();
+        const payload = {
+          name: document.getElementById('item-name').value.trim(),
+          unit: document.getElementById('item-unit').value.trim(),
+          aliases: document.getElementById('item-aliases').value
+            .split(',')
+            .map((value) => value.trim())
+            .filter(Boolean),
+        };
+
+        try {
+          await requestJson(id ? `/api/inventory/${id}` : '/api/inventory/', {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          closeModal();
+          await loadItems();
+        } catch (error) {
+          showError(error.message);
+        }
+      });
+
+      document.getElementById('add-btn').addEventListener('click', () => openModal());
+      document.getElementById('refresh-btn').addEventListener('click', loadItems);
+      document.getElementById('close-modal').addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', (event) => {
+        if (event.target === modalBackdrop) closeModal();
+      });
+
+      function escapeHtml(text) {
+        return String(text)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      if (!token) {
+        window.location.assign('/static/login.html');
+      } else {
+        loadItems();
+      }
+    </script>
+  </body>
+</html>

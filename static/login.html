@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Barometers | Login</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f1e8;
+        --panel: rgba(255, 252, 247, 0.96);
+        --text: #18212f;
+        --muted: #667085;
+        --line: rgba(24, 33, 47, 0.12);
+        --accent: #0f766e;
+        --accent-2: #b45309;
+        --danger: #b42318;
+        --shadow: 0 24px 80px rgba(24, 33, 47, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body { margin: 0; min-height: 100%; }
+
+      body {
+        min-height: 100vh;
+        overflow-x: hidden;
+        padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle at top left, rgba(15, 118, 110, 0.14), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(180, 83, 9, 0.12), transparent 26%),
+          var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .card {
+        width: min(420px, 100%);
+        padding: clamp(1.25rem, 4vw, 2rem);
+        border-radius: 24px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        background: rgba(15, 118, 110, 0.12);
+        color: var(--accent);
+        letter-spacing: 0.08em;
+        font-size: 0.74rem;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0.9rem 0 0.45rem;
+        font-size: clamp(1.9rem, 7vw, 2.8rem);
+        line-height: 1;
+      }
+
+      p {
+        margin: 0 0 1.2rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .mode-toggle {
+        margin-top: 0.1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .mode-toggle button {
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+
+      .mode-toggle button:focus-visible {
+        outline: 3px solid rgba(15, 118, 110, 0.2);
+        outline-offset: 4px;
+        border-radius: 8px;
+      }
+
+      .field-group {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .stack { display: grid; gap: 0.9rem; }
+
+      label {
+        display: grid;
+        gap: 0.45rem;
+        font-size: 0.92rem;
+        font-weight: 650;
+      }
+
+      input {
+        width: 100%;
+        min-height: 44px;
+        padding: 0.85rem 0.95rem;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--text);
+        font-size: 1rem;
+        outline: none;
+      }
+
+      input:focus {
+        border-color: rgba(15, 118, 110, 0.45);
+        box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+      }
+
+      button {
+        min-height: 44px;
+        border: 0;
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .primary {
+        background: linear-gradient(135deg, var(--accent), #115e59);
+        color: #fff;
+      }
+
+      .primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+      .status {
+        min-height: 1.2rem;
+        margin-top: 0.25rem;
+        color: var(--danger);
+        font-size: 0.95rem;
+      }
+
+      .meta {
+        margin-top: 1rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" aria-labelledby="login-title">
+      <span class="eyebrow">Barometers</span>
+      <h1 id="login-title">Sign in</h1>
+      <p>Use your outlet account to open the live counting workspace.</p>
+      <div class="mode-toggle" id="mode-toggle-copy">
+        <span id="mode-toggle-text">Don't have an account?</span>
+        <button type="button" id="mode-toggle-btn">Sign Up</button>
+      </div>
+
+      <form id="login-form" class="stack" novalidate>
+        <div class="field-group">
+          <label>
+            Email
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required />
+          </label>
+          <label>
+            Password
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <label id="role-field" class="hidden">
+            Role
+            <input id="role" name="role" type="text" value="operator" placeholder="operator" />
+          </label>
+          <label id="outlet-field" class="hidden">
+            Outlet ID
+            <input id="outlet_id" name="outlet_id" type="text" placeholder="outlet_01" />
+          </label>
+        </div>
+        <button class="primary" type="submit" id="submit-btn">Continue</button>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+      </form>
+
+      <p class="meta">Tap targets are sized for mobile use. Session auth here is demo-grade and stored locally in <code>sessionStorage</code>.</p>
+    </main>
+
+    <script>
+      const form = document.getElementById('login-form');
+      const statusNode = document.getElementById('status');
+      const titleNode = document.getElementById('login-title');
+      const modeToggleBtn = document.getElementById('mode-toggle-btn');
+      const modeToggleText = document.getElementById('mode-toggle-text');
+      const submitBtn = document.getElementById('submit-btn');
+      const roleField = document.getElementById('role-field');
+      const outletField = document.getElementById('outlet-field');
+      const roleInput = document.getElementById('role');
+      const outletInput = document.getElementById('outlet_id');
+
+      let mode = 'login';
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        const isSignUp = mode === 'signup';
+
+        titleNode.textContent = isSignUp ? 'Create account' : 'Sign in';
+        submitBtn.textContent = isSignUp ? 'Create Account' : 'Continue';
+        modeToggleText.textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
+        modeToggleBtn.textContent = isSignUp ? 'Login' : 'Sign Up';
+        roleField.classList.toggle('hidden', !isSignUp);
+        outletField.classList.toggle('hidden', !isSignUp);
+        document.title = isSignUp ? 'Barometers | Sign Up' : 'Barometers | Login';
+        statusNode.textContent = '';
+      }
+
+      async function postJson(url, body) {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : null;
+        if (!response.ok) {
+          throw new Error((data && data.detail) || 'Login failed');
+        }
+        return data;
+      }
+
+      modeToggleBtn.addEventListener('click', () => {
+        setMode(mode === 'login' ? 'signup' : 'login');
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        statusNode.textContent = '';
+
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        try {
+          if (mode === 'login') {
+            const payload = await postJson('/api/auth/login', { email, password });
+            // Demo-grade auth storage pattern: keep the JWT in sessionStorage for a short-lived browser session.
+            sessionStorage.setItem('barometers_token', payload.access_token);
+            window.location.assign('/static/count.html');
+            return;
+          }
+
+          const role = roleInput.value.trim() || 'operator';
+          const outlet_id = outletInput.value.trim();
+          if (!outlet_id) {
+            throw new Error('Outlet ID is required for sign up.');
+          }
+
+          const signupResponse = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: email,
+              password: password,
+              role: role,
+              outlet_id: outlet_id,
+            }),
+          });
+
+          if (!signupResponse.ok) {
+            let errorData = null;
+            try {
+              errorData = await signupResponse.json();
+            } catch (_parseError) {
+              errorData = null;
+            }
+
+            const validationDetail = Array.isArray(errorData?.detail)
+              ? errorData.detail
+                  .map((issue) => {
+                    const fieldPath = Array.isArray(issue?.loc) ? issue.loc.slice(1).join('.') : '';
+                    const message = issue?.msg || 'Invalid value';
+                    return fieldPath ? `${fieldPath}: ${message}` : message;
+                  })
+                  .join(' | ')
+              : (errorData?.detail || 'Unable to create account right now.');
+
+            throw new Error(validationDetail);
+          }
+
+          alert('Account created successfully!');
+          setMode('login');
+        } catch (error) {
+          statusNode.textContent = error.message || (mode === 'signup' ? 'Unable to create account right now.' : 'Unable to sign in right now.');
+        }
+      });
+
+      setMode('login');
+    </script>
+  </body>
+</html>
