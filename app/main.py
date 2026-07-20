@@ -16,6 +16,7 @@ from app.routers.voice import router as voice_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
+SPA_DIR = STATIC_DIR / "app"
 
 
 @asynccontextmanager
@@ -43,5 +44,8 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/", include_in_schema=False)
-async def root() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+@app.get("/count", include_in_schema=False)
+@app.get("/history", include_in_schema=False)
+@app.get("/history/{count_id}", include_in_schema=False)
+async def root(count_id: str | None = None) -> FileResponse:
+    return FileResponse(SPA_DIR / "index.html")

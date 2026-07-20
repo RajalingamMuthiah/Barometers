@@ -77,8 +77,36 @@ class InventoryItemResponse(BaseModel):
 class StockCountSessionResponse(BaseModel):
     id: str
     status: Literal["in_progress", "finalized"]
-    created_at: datetime
+    started_at: datetime
+    finalized_at: datetime | None = None
     outlet_id: str
+
+
+class StockCountSummaryResponse(BaseModel):
+    id: str
+    status: Literal["in_progress", "finalized"]
+    started_at: datetime
+    finalized_at: datetime | None = None
+    line_count: int
+    flagged_count: int
+
+
+class StockCountLineResponse(BaseModel):
+    line_id: str
+    count_id: str
+    created_at: datetime
+    item: str | None = None
+    quantity: float | int | None = None
+    unit: str | None = None
+    location: str | None = None
+    matched_item_id: str | None = None
+    confidence: float = 0.0
+    flagged: bool = True
+
+
+class StockCountDetailResponse(BaseModel):
+    session: StockCountSessionResponse
+    lines: list[StockCountLineResponse]
 
 
 class VoiceLineInput(BaseModel):

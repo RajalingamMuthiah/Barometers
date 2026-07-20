@@ -1,6 +1,8 @@
 import logging
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+from functools import lru_cache
+from pathlib import Path
 from threading import Lock
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
@@ -10,9 +12,6 @@ from groq import APIError, RateLimitError
 from app.models import SpeechToTextResponse, VoiceSpeakInput
 from app.services.stt import transcribe_audio_blob
 from app.services.tts import generate_speech_stream
-
-# --- ADD YOUR NEW LANGGRAPH IMPORT HERE ---
-from app.services.inventory_agent import inventory_graph
 
 logger = logging.getLogger(__name__)
 
@@ -25,13 +24,49 @@ ALLOWED_CONTENT_TYPES = {
     "audio/webm",
     "audio/wav",
     "audio/x-wav",
+    "audio/wave",
+    "audio/vnd.wave",
     "audio/m4a",
     "audio/mp4",
     "audio/ogg",
+    "audio/x-m4a",
+    "video/webm",
 }
+ALLOWED_AUDIO_EXTENSIONS = {".webm", ".wav", ".m4a", ".mp4", ".ogg"}
 ALLOWED_LANGUAGES = {"en", "hi"}
 RATE_LIMIT_STATE: dict[str, deque[float]] = defaultdict(deque)
 RATE_LIMIT_LOCK = Lock()
+
+
+def _extension_from_content_type(content_type: str) -> str:
+    if "ogg" in content_type:
+        return ".ogg"
+    if "wav" in content_type:
+        return ".wav"
+    if "m4a" in content_type:
+        return ".m4a"
+    if "mp4" in content_type:
+        return ".mp4"
+    return ".webm"
+
+
+def _normalize_audio_content_type(content_type: str) -> str:
+    normalized = (content_type or "").lower().strip().split(";", 1)[0].strip()
+    if normalized == "audio/x-m4a":
+        return "audio/m4a"
+    if normalized in {"audio/wave", "audio/vnd.wave"}:
+        return "audio/wav"
+    if normalized == "video/webm":
+        # Some browsers emit WebM audio blobs as video/webm.
+        return "audio/webm"
+    return normalized
+
+
+@lru_cache(maxsize=1)
+def get_inventory_graph():
+    from app.services.inventory_agent import inventory_graph
+
+    return inventory_graph
 
 
 def _invalid_audio_error(detail: str) -> HTTPException:
@@ -78,10 +113,31 @@ async def transcribe_and_parse_voice(
     if selected_language not in ALLOWED_LANGUAGES:
         raise _invalid_audio_error("Unsupported language. Use 'en' or 'hi'.")
 
-    if not file.content_type or not file.content_type.startswith("audio/"):
-        raise _invalid_audio_error("Unsupported audio format.")
+    raw_content_type = (file.content_type or "").lower().strip()
+    normalized_content_type = _normalize_audio_content_type(raw_content_type)
+    filename = file.filename or ""
+    extension = Path(filename).suffix.lower()
 
-    if file.content_type not in ALLOWED_CONTENT_TYPES:
+    try:
+        form_data = await request.form()
+        form_keys = list(form_data.keys())
+    except Exception:
+        form_keys = []
+
+    logger.info(
+        "Incoming voice upload: request_content_type=%s form_keys=%s upload_content_type=%s normalized_content_type=%s filename=%s extension=%s",
+        request.headers.get("content-type", ""),
+        form_keys,
+        raw_content_type,
+        normalized_content_type,
+        filename,
+        extension,
+    )
+
+    is_allowed_audio_mime = normalized_content_type in ALLOWED_CONTENT_TYPES
+    is_octet_stream_fallback = normalized_content_type == "application/octet-stream" and extension in ALLOWED_AUDIO_EXTENSIONS
+
+    if not is_allowed_audio_mime and not is_octet_stream_fallback:
         raise _invalid_audio_error("Unsupported audio format.")
 
     from_file_size = getattr(file, "size", None)
@@ -102,9 +158,15 @@ async def transcribe_and_parse_voice(
         if not file_bytes:
             raise _invalid_audio_error("Audio file is empty.")
 
+        if extension in ALLOWED_AUDIO_EXTENSIONS:
+            transcription_file_name = filename
+        else:
+            fallback_extension = _extension_from_content_type(normalized_content_type)
+            transcription_file_name = f"audio{fallback_extension}"
+
         transcript = await transcribe_audio_blob(
             file_bytes=file_bytes,
-            file_name=file.filename or "audio.webm",
+            file_name=transcription_file_name,
             language_hint=selected_language,
         )
     except RateLimitError as exc:
@@ -124,6 +186,7 @@ async def transcribe_and_parse_voice(
 
     # 3. Process transcription text through LangGraph Agent Workflow
     try:
+        inventory_graph = get_inventory_graph()
         state_input = {"raw_transcript": transcript}
         final_state = await inventory_graph.ainvoke(state_input)
         execution_status = final_state.get("status")
